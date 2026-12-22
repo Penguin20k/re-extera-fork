@@ -284,6 +284,11 @@ public final class HookInit {
             Main.log("MainMenuHelper not found, using legacy DialogsActivity hooks only");
         }
         tryHook("ProfileActivity.updateProfileData", ProfileActivity.class, "updateProfileData", new UpdateProfileData(), Boolean.TYPE);
+        // Значок призрака рядом с именем (режим призрака + локальный премиум).
+        tryHook("DialogsActivity.updateStatus(ghost)", DialogsActivity.class, "updateStatus", new ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.DialogsHook(), TLRPC.User.class, Boolean.TYPE);
+        tryHook("DialogStoriesCell.updateStatus(ghost)", org.telegram.ui.Stories.DialogStoriesCell.class, "updateStatus", new ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.StoriesHook(), TLRPC.User.class, Boolean.TYPE);
+        tryHookByArgCount("DrawerHeaderView.updateUserInfo(ghost)", com.exteragram.messenger.drawer.DrawerHeaderView.class, "updateUserInfo", 1, new ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.DrawerHook());
+        tryHook("ProfileActivity.updateProfileData(ghost)", ProfileActivity.class, "updateProfileData", new ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.ProfileHook(), Boolean.TYPE);
         tryHook("MessagesController.getSponsoredMessages", MessagesController.class, "getSponsoredMessages", new ni.shikatu.re_extera.hooks.messagescontroller.DisableAds(), Long.TYPE);
         
         tryHook("UserObject.getColorId", org.telegram.messenger.UserObject.class, "getColorId", new ni.shikatu.re_extera.hooks.peercolor.DisableColoredReplies.UserColorId(), TLRPC.User.class);

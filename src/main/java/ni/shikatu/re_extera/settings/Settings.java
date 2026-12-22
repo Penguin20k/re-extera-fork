@@ -121,6 +121,7 @@ public final class Settings {
 
     public static void setGhostModeEnabledGlobal(boolean v) {
         putBool("ghost_mode_enabled", v);
+        ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.refresh();
     }
 
     public static boolean getHideOnline() {
