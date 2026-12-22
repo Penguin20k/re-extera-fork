@@ -8,16 +8,13 @@ import androidx.collection.LongSparseArray;
 import com.exteragram.messenger.drawer.DrawerMenuView;
 import com.exteragram.messenger.plugins.Plugin;
 import com.exteragram.messenger.plugins.PythonPluginsEngine;
-import com.exteragram.messenger.preferences.appearance.AppNavigationPreferencesActivity;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
 import ni.shikatu.re_extera.Main;
 import ni.shikatu.re_extera.hooks.chatactivity.HasSelectedNoForwardsMessage;
-import ni.shikatu.re_extera.hooks.chatactivity.NotificationCenterDidLoad;
 import ni.shikatu.re_extera.hooks.chatactivity.ProcessDeletedMessages;
-import ni.shikatu.re_extera.hooks.chatactivity.ProcessNewMessages;
 import ni.shikatu.re_extera.hooks.chatactivity.exclusions.FragmentCreate;
 import ni.shikatu.re_extera.hooks.chatactivity.menuhook.FillMessageMenu;
 import ni.shikatu.re_extera.hooks.chatactivity.menuhook.ProcessSelectedOption;
@@ -27,9 +24,6 @@ import ni.shikatu.re_extera.hooks.chatmessagecell.DidPressButton;
 import ni.shikatu.re_extera.hooks.chatmessagecell.MeasureTime;
 import ni.shikatu.re_extera.hooks.chatmessagecell.SecretVoicePlayerDismiss;
 import ni.shikatu.re_extera.hooks.connectionsmanager.SendRequest;
-import ni.shikatu.re_extera.hooks.dialogcell.FilterDialogCellPreview;
-import ni.shikatu.re_extera.hooks.dialogsactivity.DialogsActivityHook;
-import ni.shikatu.re_extera.hooks.dialogsactivity.GetDialogsArray;
 import ni.shikatu.re_extera.hooks.flagsecure.FlagSecureReasonAttach;
 import ni.shikatu.re_extera.hooks.flagsecure.WindowManagerImpl;
 import ni.shikatu.re_extera.hooks.flagsecure.WindowSetFlags;
@@ -37,20 +31,14 @@ import ni.shikatu.re_extera.hooks.messageobject.CanDeleteMessage;
 import ni.shikatu.re_extera.hooks.messageobject.CanForwardMessage;
 import ni.shikatu.re_extera.hooks.messagescontroller.CheckDeletingTask;
 import ni.shikatu.re_extera.hooks.messagescontroller.DeleteMessages;
-import ni.shikatu.re_extera.hooks.messagescontroller.FilterShadowbannedDialogs;
 import ni.shikatu.re_extera.hooks.messagescontroller.IsChatNoForwards;
 import ni.shikatu.re_extera.hooks.messagescontroller.IsUserNoForwards;
-import ni.shikatu.re_extera.hooks.messagescontroller.ProcessLoadedDialogs;
 import ni.shikatu.re_extera.hooks.messagescontroller.ProcessUpdates;
-import ni.shikatu.re_extera.hooks.messagescontroller.SortDialogsHook;
 import ni.shikatu.re_extera.hooks.messagesstorage.MarkMessagesAsDeletedInternal;
 import ni.shikatu.re_extera.hooks.messagesstorage.UpdateDialogsWithDeletedMessages;
-import ni.shikatu.re_extera.hooks.navigation.AppNavigationGhostEditorHook;
 import ni.shikatu.re_extera.hooks.navigation.DrawerMenuGhostHook;
-import ni.shikatu.re_extera.hooks.notificationmanager.FilterShadowbannedNotifications;
 import ni.shikatu.re_extera.hooks.notificationmanager.RemoveDeletedMessagesFromNotification;
 import ni.shikatu.re_extera.hooks.pluginsengine.OpenSettingsHook;
-import ni.shikatu.re_extera.hooks.profileactivity.ProfileMenuShadowban;
 import ni.shikatu.re_extera.hooks.profileactivity.UpdateProfileData;
 import ni.shikatu.re_extera.hooks.sendmessageshelper.SendMessage;
 import ni.shikatu.re_extera.hooks.sendmessageshelper.SendMessageForwardHook;
@@ -182,6 +170,7 @@ public final class HookInit {
     public void startIntercepting() {
         startSendRequestHook();
         tryHook("MessagesController.processUpdates", MessagesController.class, "processUpdates", new ProcessUpdates(), TLRPC.Updates.class, Boolean.TYPE);
+        tryHookByArgCount("MessagesController.processUpdateArray", MessagesController.class, "processUpdateArray", 5, new ni.shikatu.re_extera.hooks.messagescontroller.SaveEdits());
         tryHook("MessagesController.putUsers", MessagesController.class, "putUsers", new ni.shikatu.re_extera.hooks.messagescontroller.PutUsers(), ArrayList.class, Boolean.TYPE);
         tryHook("MessagesController.isChatNoForwards(Chat)", MessagesController.class, "isChatNoForwards", new IsChatNoForwards(), TLRPC.Chat.class);
         tryHook("MessagesController.isChatNoForwards(long)", MessagesController.class, "isChatNoForwards", new IsChatNoForwards(), Long.TYPE);
@@ -189,9 +178,6 @@ public final class HookInit {
         tryHook("MessagesController.checkDeletingTask", MessagesController.class, "checkDeletingTask", new CheckDeletingTask(), Boolean.TYPE);
         // Точная сигнатура нестабильна между версиями TG; ищем по имени + >=7 параметров (как в проверенном рабочем форке).
         tryHookByMinArgCount("MessagesController.deleteMessages", MessagesController.class, "deleteMessages", 7, new DeleteMessages());
-        tryHook("MessagesController.getDialogs", MessagesController.class, "getDialogs", new FilterShadowbannedDialogs(), Integer.TYPE);
-        tryHook("MessagesController.sortDialogs", MessagesController.class, "sortDialogs", new SortDialogsHook(), LongSparseArray.class);
-        tryHook("MessagesController.processLoadedDialogs", MessagesController.class, "processLoadedDialogs", new ProcessLoadedDialogs(), TLRPC.messages_Dialogs.class, ArrayList.class, ArrayList.class, Integer.TYPE, Integer.TYPE, Integer.TYPE, Integer.TYPE, Boolean.TYPE, Boolean.TYPE, Boolean.TYPE);
         tryHook("SecretVoicePlayer.dismiss", SecretVoicePlayer.class, "dismiss", new SecretVoicePlayerDismiss(), new Class[0]);
         // Точные сигнатуры этих методов меняются между версиями TG (порядок/типы
         // long vs int, добавление параметров). Ищем по имени + точному количеству
@@ -236,10 +222,6 @@ public final class HookInit {
         }
         tryHookByArgCount("UserConfig.getCurrentUser(premium)", UserConfig.class, "getCurrentUser", 0, new ni.shikatu.re_extera.hooks.userconfig.LocalPremiumPatch.GetCurrentUserHook());
 
-        // Инлайн-цитата "Изменено с: ..." над отредактированным сообщением.
-        // 2 перегрузки setMessageObject (5 и 6 параметров) - хукаем обе.
-        tryHookByArgCount("ChatMessageCell.setMessageObject(5arg)", ChatMessageCell.class, "setMessageObject", 5, new ni.shikatu.re_extera.hooks.chatmessagecell.EditHistoryInlineHelper.SetMessageObjectHook());
-        tryHookByArgCount("ChatMessageCell.setMessageObject(6arg)", ChatMessageCell.class, "setMessageObject", 6, new ni.shikatu.re_extera.hooks.chatmessagecell.EditHistoryInlineHelper.SetMessageObjectHook());
         try {
             Class<?> clazz = Class.forName("android.view.WindowManagerImpl");
             tryHook("WindowManagerImpl.addView", clazz, "addView", new WindowManagerImpl(), View.class, ViewGroup.LayoutParams.class);
@@ -251,7 +233,6 @@ public final class HookInit {
         tryHook("SendMessagesHelper.sendMessage(params)", SendMessagesHelper.class, "sendMessage", new SendMessage(), SendMessagesHelper.SendMessageParams.class);
         tryHook("SendMessagesHelper.sendMessage(forwards)", SendMessagesHelper.class, "sendMessage", new SendMessageForwardHook(), ArrayList.class, Long.TYPE, Boolean.TYPE, Boolean.TYPE, Boolean.TYPE, Integer.TYPE, Integer.TYPE, MessageObject.class, Integer.TYPE, Long.TYPE, Long.TYPE, MessageSuggestionParams.class);
         tryHook("NotificationsController.removeDeletedMessagesFromNotifications", NotificationsController.class, "removeDeletedMessagesFromNotifications", new RemoveDeletedMessagesFromNotification(), LongSparseArray.class, Boolean.TYPE);
-        tryHook("NotificationsController.processNewMessages", NotificationsController.class, "processNewMessages", new FilterShadowbannedNotifications(), ArrayList.class, Boolean.TYPE, Boolean.TYPE, CountDownLatch.class);
         tryHook("MessageObject.canDeleteMessage", MessageObject.class, "canDeleteMessage", new CanDeleteMessage(), Boolean.TYPE, TLRPC.Chat.class);
         tryHook("MessageObject.canForwardMessage", MessageObject.class, "canForwardMessage", new CanForwardMessage(), new Class[0]);
         tryHook("ChatActivity.fillMessageMenu", ChatActivity.class, "fillMessageMenu", new FillMessageMenu(), MessageObject.class, ArrayList.class, ArrayList.class, ArrayList.class);
@@ -263,39 +244,21 @@ public final class HookInit {
         tryHook("ChatActivity.sendSecretMessageRead", ChatActivity.class, "sendSecretMessageRead", new SendSecretMessageRead(), MessageObject.class, Boolean.TYPE);
         tryHook("MessagesController.markMentionMessageAsRead", MessagesController.class, "markMentionMessageAsRead", new ni.shikatu.re_extera.hooks.messagescontroller.MarkMentionMessageAsReadHook(), Integer.TYPE, Long.TYPE, Long.TYPE);
         tryHook("ChatActivity.processDeletedMessages", ChatActivity.class, "processDeletedMessages", new ProcessDeletedMessages(), ArrayList.class, Long.TYPE, Boolean.TYPE, Boolean.TYPE);
-        tryHook("ChatActivity.processNewMessages", ChatActivity.class, "processNewMessages", new ProcessNewMessages(), ArrayList.class, Boolean.TYPE);
-        tryHook("ChatActivity.didReceivedNotification", ChatActivity.class, "didReceivedNotification", new NotificationCenterDidLoad(), Integer.TYPE, Integer.TYPE, Object[].class);
-        tryHook("DialogCell.update", DialogCell.class, "update", new FilterDialogCellPreview(), Integer.TYPE, Boolean.TYPE);
-        tryHook("DialogsActivity.getDialogsArray", DialogsActivity.class, "getDialogsArray", new GetDialogsArray(), Integer.TYPE, Integer.TYPE, Integer.TYPE, Boolean.TYPE);
-        ni.shikatu.re_extera.hooks.dialogsactivity.GhostMenuButton.install();
+        this.hooks.addAll(ni.shikatu.re_extera.hooks.dialogsactivity.GhostMenuButton.install());
         tryHook("ProfileActivity.updateProfileData", ProfileActivity.class, "updateProfileData", new UpdateProfileData(), Boolean.TYPE);
         // Значок призрака рядом с именем (режим призрака + локальный премиум).
         tryHook("DialogsActivity.updateStatus(ghost)", DialogsActivity.class, "updateStatus", new ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.DialogsHook(), TLRPC.User.class, Boolean.TYPE);
         tryHook("DialogStoriesCell.updateStatus(ghost)", org.telegram.ui.Stories.DialogStoriesCell.class, "updateStatus", new ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.StoriesHook(), TLRPC.User.class, Boolean.TYPE);
         tryHookByArgCount("DrawerHeaderView.updateUserInfo(ghost)", com.exteragram.messenger.drawer.DrawerHeaderView.class, "updateUserInfo", 1, new ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.DrawerHook());
         tryHook("ProfileActivity.updateProfileData(ghost)", ProfileActivity.class, "updateProfileData", new ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.ProfileHook(), Boolean.TYPE);
-        tryHook("MessagesController.getSponsoredMessages", MessagesController.class, "getSponsoredMessages", new ni.shikatu.re_extera.hooks.messagescontroller.DisableAds(), Long.TYPE);
         
-        tryHook("UserObject.getColorId", org.telegram.messenger.UserObject.class, "getColorId", new ni.shikatu.re_extera.hooks.peercolor.DisableColoredReplies.UserColorId(), TLRPC.User.class);
-        tryHook("UserObject.getEmojiId", org.telegram.messenger.UserObject.class, "getEmojiId", new ni.shikatu.re_extera.hooks.peercolor.DisableColoredReplies.UserEmojiId(), TLRPC.User.class);
-        tryHook("ChatObject.getColorId", org.telegram.messenger.ChatObject.class, "getColorId", new ni.shikatu.re_extera.hooks.peercolor.DisableColoredReplies.ChatColorId(), TLRPC.Chat.class);
-        tryHook("ChatObject.getEmojiId", org.telegram.messenger.ChatObject.class, "getEmojiId", new ni.shikatu.re_extera.hooks.peercolor.DisableColoredReplies.ChatEmojiId(), TLRPC.Chat.class);
         
         tryHook("ChatMessageCell.setMessageObject", org.telegram.ui.Cells.ChatMessageCell.class, "setMessageObject", new ni.shikatu.re_extera.hooks.chatmessagecell.TransparentDeletedMessages(), MessageObject.class, MessageObject.GroupedMessages.class, Boolean.TYPE, Boolean.TYPE, Boolean.TYPE, Boolean.TYPE);
         tryHook("ChatMessageCell.setAlpha", org.telegram.ui.Cells.ChatMessageCell.class, "setAlpha", new ni.shikatu.re_extera.hooks.chatmessagecell.TransparentDeletedMessagesAlpha(), Float.TYPE);
         
-        tryHook("ConnectionsManager.setAppPaused", org.telegram.tgnet.ConnectionsManager.class, "setAppPaused", new ni.shikatu.re_extera.hooks.connectionsmanager.WorkInBackground(), Boolean.TYPE, Boolean.TYPE);
         
-        tryHook("ProfileActivity.createActionBarMenu", ProfileActivity.class, "createActionBarMenu", new ProfileMenuShadowban(), Boolean.TYPE);
         tryHook("PythonPluginsEngine.openPluginSettings", PythonPluginsEngine.class, "openPluginSettings", new OpenSettingsHook(), Plugin.class, BaseFragment.class);
-        GhostMenuHelper.registerPluginMenuItem();
         tryHook("DrawerMenuView.rebuildMenu", DrawerMenuView.class, "rebuildMenu", new DrawerMenuGhostHook(), Integer.TYPE, BaseFragment.class);
-        tryHook("AppNavigationPreferencesActivity.initItemDetails", AppNavigationPreferencesActivity.class, "initItemDetails", new AppNavigationGhostEditorHook(AppNavigationGhostEditorHook.Mode.INIT_ITEM_DETAILS), new Class[0]);
-        tryHook("AppNavigationPreferencesActivity.addMenuSection", AppNavigationPreferencesActivity.class, "addMenuSection", new AppNavigationGhostEditorHook(AppNavigationGhostEditorHook.Mode.ADD_MENU_SECTION), ArrayList.class, UniversalAdapter.class, String.class, ArrayList.class, Boolean.TYPE);
-        tryHook("AppNavigationPreferencesActivity.fillItems", AppNavigationPreferencesActivity.class, "fillItems", new AppNavigationGhostEditorHook(AppNavigationGhostEditorHook.Mode.FILL_ITEMS), ArrayList.class, UniversalAdapter.class);
-        tryHook("AppNavigationPreferencesActivity.onClick", AppNavigationPreferencesActivity.class, "onClick", new AppNavigationGhostEditorHook(AppNavigationGhostEditorHook.Mode.ON_CLICK), UItem.class, View.class, Integer.TYPE, Float.TYPE, Float.TYPE);
-        tryHook("AppNavigationPreferencesActivity.updateConfigFromReorder", AppNavigationPreferencesActivity.class, "updateConfigFromReorder", new AppNavigationGhostEditorHook(AppNavigationGhostEditorHook.Mode.UPDATE_REORDER), Integer.TYPE, ArrayList.class);
-        tryHook("AppNavigationPreferencesActivity.resetToDefault", AppNavigationPreferencesActivity.class, "resetToDefault", new AppNavigationGhostEditorHook(AppNavigationGhostEditorHook.Mode.RESET_TO_DEFAULT), new Class[0]);
     }
 
     /**
@@ -362,6 +325,7 @@ public final class HookInit {
             }
         }
         this.hooks.clear();
-        GhostMenuHelper.unregisterPluginMenuItem();
+        GhostMenuHelper.removeDrawerItems();
+        ni.shikatu.re_extera.hooks.ghoststatus.GhostStatusIcon.refresh();
     }
 }

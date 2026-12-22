@@ -9,8 +9,6 @@ import ni.shikatu.re_extera.Defaults;
 import ni.shikatu.re_extera.Main;
 import ni.shikatu.re_extera.localization.Localization;
 import ni.shikatu.re_extera.settings.Settings;
-import ni.shikatu.re_extera.ui.RegexFiltersFragment;
-import ni.shikatu.re_extera.ui.ShadowbanFragment;
 import ni.shikatu.re_extera.utils.InternalUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -50,17 +48,12 @@ public class AdditionalFragment extends BasePreferencesActivityExtended {
 
     public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asCheck(AdditionalIds.LOCAL_PREMIUM_ID.getId(), Localization.LOCAL_PREMIUM).setChecked(Settings.getLocalPremium()).setLinkAlias("reExteraLocalPremium", this));
-        items.add(UItem.asCheck(AdditionalIds.DISABLE_ADS_ID.getId(), Localization.DISABLE_ADS).setChecked(Settings.getDisableAds()).setLinkAlias("reExteraDisableAds", this));
         items.add(UItem.asShadow());
 
-        items.add(UItem.asCheck(AdditionalIds.WORK_IN_BACKGROUND_ID.getId(), Localization.WORK_IN_BACKGROUND).setChecked(Settings.getWorkInBackground()).setLinkAlias("reExteraWorkInBackground", this));
         items.add(UItem.asCheck(AdditionalIds.IGNORE_FLAG_SECURE_ID.getId(), Localization.REMOVE_FLAG_SECURE).setChecked(Settings.getRemoveFlagSecure()).setLinkAlias("reExteraIgnoreFlagSecure", this));
         items.add(UItem.asCheck(AdditionalIds.NO_FORWARD_ID.getId(), Localization.NO_FORWARD).setChecked(Settings.noForward()).setLinkAlias("reExteraNoForward", this));
         items.add(UItem.asShadow(Localization.NO_FORWARD_ABOUT));
 
-        items.add(UItem.asButton(AdditionalIds.FILTERS_ID.getId(), Localization.FILTERS).setLinkAlias("reExteraFiltersEnter", this));
-        items.add(UItem.asButton(AdditionalIds.SHADOWBAN_ID.getId(), Localization.SHADOWBAN).setLinkAlias("reExteraShadowban", this));
-        items.add(UItem.asShadow(Localization.SHADOWBAN_ABOUT));
 
         items.add(UItem.asButton(AdditionalIds.CLEAR_DB_ID.getId(), Localization.CLEAR_DB).setLinkAlias("reExteraClearDb", this));
         items.add(UItem.asButton(AdditionalIds.EXPORT_DB_ID.getId(), Localization.EXPORT_DB).setLinkAlias("reExteraExportDb", this));
@@ -139,10 +132,8 @@ public class AdditionalFragment extends BasePreferencesActivityExtended {
                 refreshCheckBox(item, position, Settings.noForward());
                 break;
             case 3:
-                presentFragment(new RegexFiltersFragment());
                 break;
             case 4:
-                presentFragment(new ShadowbanFragment());
                 break;
             case 5:
                 if (UserConfig.getInstance(getCurrentAccount()).isPremium() && !Settings.getLocalPremium()) {

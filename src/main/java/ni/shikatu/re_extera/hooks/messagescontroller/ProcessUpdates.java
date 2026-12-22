@@ -9,7 +9,6 @@ import ni.shikatu.re_extera.db.ReExteraDb;
 import ni.shikatu.re_extera.utils.AccountUtils;
 import ni.shikatu.re_extera.utils.InternalUtils;
 import ni.shikatu.re_extera.utils.MessageUtils;
-import ni.shikatu.re_extera.utils.ShadowbanCache;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
@@ -106,29 +105,12 @@ public class ProcessUpdates extends XC_MethodHook {
     }
 
     private boolean processSingleUpdate(TLRPC.Update update, LongSparseArray<ArrayList<Integer>> channelDeleted, int currentAccount, android.util.SparseArray<Long> midToDid) {
-        boolean keep = true;
-        if (update instanceof org.telegram.tgnet.tl.TL_update.TL_updateEditMessage) {
-            org.telegram.tgnet.tl.TL_update.TL_updateEditMessage edit = (org.telegram.tgnet.tl.TL_update.TL_updateEditMessage) update;
-            processEditedMessage(edit.message, currentAccount);
-        } else if (update instanceof org.telegram.tgnet.tl.TL_update.TL_updateEditChannelMessage) {
-            org.telegram.tgnet.tl.TL_update.TL_updateEditChannelMessage edit2 = (org.telegram.tgnet.tl.TL_update.TL_updateEditChannelMessage) update;
-            processEditedMessage(edit2.message, currentAccount);
-        } else if (update instanceof org.telegram.tgnet.tl.TL_update.TL_updateDeleteMessages) {
+        if (update instanceof org.telegram.tgnet.tl.TL_update.TL_updateDeleteMessages) {
             org.telegram.tgnet.tl.TL_update.TL_updateDeleteMessages del = (org.telegram.tgnet.tl.TL_update.TL_updateDeleteMessages) update;
             processDeleteMessages(del, currentAccount, midToDid);
         } else if (update instanceof org.telegram.tgnet.tl.TL_update.TL_updateDeleteChannelMessages) {
             org.telegram.tgnet.tl.TL_update.TL_updateDeleteChannelMessages del2 = (org.telegram.tgnet.tl.TL_update.TL_updateDeleteChannelMessages) update;
             processDeleteChannelMessages(del2, channelDeleted);
-        } else if (update instanceof org.telegram.tgnet.tl.TL_update.TL_updateNewMessage) {
-            org.telegram.tgnet.tl.TL_update.TL_updateNewMessage newMsg = (org.telegram.tgnet.tl.TL_update.TL_updateNewMessage) update;
-            keep = !shadowbanFilterHideDialog(newMsg.message);
-        } else if (update instanceof org.telegram.tgnet.tl.TL_update.TL_updateNewChannelMessage) {
-            org.telegram.tgnet.tl.TL_update.TL_updateNewChannelMessage newMsg2 = (org.telegram.tgnet.tl.TL_update.TL_updateNewChannelMessage) update;
-            keep = !shadowbanFilterHideInGroups(newMsg2.message);
-        }
-        
-        if (!keep) {
-            return false;
         }
 
         if (ni.shikatu.re_extera.settings.Settings.getSaveReadDate()) {
@@ -190,62 +172,11 @@ public class ProcessUpdates extends XC_MethodHook {
         return true;
     }
 
-    private boolean shadowbanFilterHideDialog(TLRPC.Message message) {
-        if (message == null) {
-            return false;
-        }
-        long fromId = getFromId(message);
-        if (fromId <= 0 || !ShadowbanCache.shouldHideDialog(fromId)) {
-            return false;
-        }
-        Main.log("ProcessUpdates: filtered new message from shadowbanned user %d", Long.valueOf(fromId));
-        return true;
-    }
-
-    private boolean shadowbanFilterHideInGroups(TLRPC.Message message) {
-        if (message == null) {
-            return false;
-        }
-        long fromId = getFromId(message);
-        if (fromId <= 0 || !ShadowbanCache.shouldHideInGroups(fromId)) {
-            return false;
-        }
-        Main.log("ProcessUpdates: filtered channel message from shadowbanned user %d", Long.valueOf(fromId));
-        return true;
-    }
-
     private static long getFromId(TLRPC.Message message) {
         if (message.from_id instanceof TLRPC.TL_peerUser) {
             return message.from_id.user_id;
         }
         return 0L;
-    }
-
-    private void processEditedMessage(final TLRPC.Message message, final int currentAccount) {
-        if (!ni.shikatu.re_extera.settings.Settings.getSaveEditedMessages()) {
-            return;
-        }
-        final long did = MessageUtils.getDialogIdFromMessage(message);
-        if (!ni.shikatu.re_extera.settings.Settings.getSaveBotChats()) {
-            org.telegram.tgnet.TLRPC.User user = org.telegram.messenger.MessagesController.getInstance(currentAccount).getUser(did);
-            if (user != null && user.bot) {
-                return;
-            }
-        }
-        this.redb.postToDbThread(new Runnable() {
-            @Override
-            public void run() {
-                MessageObject oldObj = MessageUtils.getMessage(currentAccount, did, message.id);
-                boolean shouldTrack = oldObj != null && (!oldObj.isOut() || ni.shikatu.re_extera.settings.Settings.getSaveSelfEdits());
-                if (shouldTrack) {
-                    if (!redb.messageHasSavedEdits(did, message.id)) {
-                        redb.saveOriginalMessageAsync(did, message.id, oldObj.messageOwner);
-                    }
-                    redb.saveNewVersionMessageAsync(did, message.id, message);
-                    ni.shikatu.re_extera.hooks.chatmessagecell.EditHistoryInlineHelper.invalidate(did, message.id);
-                }
-            }
-        });
     }
 
     private void processDeleteMessages(org.telegram.tgnet.tl.TL_update.TL_updateDeleteMessages update, final int currentAccount, android.util.SparseArray<Long> midToDid) {

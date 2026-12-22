@@ -19,14 +19,16 @@ import org.telegram.ui.LaunchActivity;
 public final class GhostMenuButton extends XC_MethodHook {
     private static final Set<Object> DONE = Collections.newSetFromMap(new WeakHashMap<Object, Boolean>());
 
-    public static void install() {
+    public static Set<XC_MethodHook.Unhook> install() {
+        Set<XC_MethodHook.Unhook> unhooks = new java.util.HashSet<>();
         GhostMenuButton hook = new GhostMenuButton();
         try {
-            XposedBridge.hookAllMethods(DialogsActivity.class, "addMainMenuConfiguredItems", hook);
-            XposedBridge.hookAllMethods(Class.forName("com.exteragram.messenger.utils.chats.MainMenuHelper"), "addConfiguredItemOptions", hook);
+            unhooks.addAll(XposedBridge.hookAllMethods(DialogsActivity.class, "addMainMenuConfiguredItems", hook));
+            unhooks.addAll(XposedBridge.hookAllMethods(Class.forName("com.exteragram.messenger.utils.chats.MainMenuHelper"), "addConfiguredItemOptions", hook));
         } catch (Throwable e) {
             Main.log("GhostMenuButton: %s", e.getMessage());
         }
+        return unhooks;
     }
 
     @Override

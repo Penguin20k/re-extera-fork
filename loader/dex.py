@@ -4,6 +4,7 @@ class Loader:
         self.activity = activity
         self.instance = None
         self.dex_loader = None
+        self.dex_main_class = None
 
         base_cache = os.path.join(
             ApplicationLoader.applicationContext.getFilesDir().getAbsolutePath(),
@@ -366,7 +367,7 @@ class Loader:
         else:
             self.plugin.log("No cache found")
 
-        if self.instance is None:
+        if self.dex_main_class is None:
             self.plugin.log("Downloading fresh DEX...")
             try:
                 remote_version, download_url = self._check_version()

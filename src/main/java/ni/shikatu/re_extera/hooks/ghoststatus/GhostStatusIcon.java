@@ -42,7 +42,7 @@ public final class GhostStatusIcon {
     }
 
     private static boolean isEnabled() {
-        return Settings.getLocalPremium() && Settings.getGhostModeEnabledGlobal();
+        return ni.shikatu.re_extera.hooks.HookInit.isActive && Settings.getLocalPremium() && Settings.getGhostModeEnabledGlobal();
     }
 
     private static Drawable icon(Object owner, Context context) {

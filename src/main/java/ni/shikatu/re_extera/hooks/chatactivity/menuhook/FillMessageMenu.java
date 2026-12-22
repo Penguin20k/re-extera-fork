@@ -18,12 +18,12 @@ public class FillMessageMenu extends XC_MethodHook {
         ArrayList<CharSequence> items = (ArrayList) param.args[2];
         ArrayList<Integer> options = (ArrayList) param.args[3];
         boolean oneTime = msgObj.isSecret() || msgObj.isSecretMedia() || msgObj.isVoiceOnce() || msgObj.isRoundOnce();
-        if (Settings.getSaveEditedMessages() && ReExteraDb.get().messageHasSavedEdits(msgObj)) {
+        if (Settings.getSaveEditedMessages() && !options.contains(ProcessSelectedOption.OPT_MESSAGE_HISTORY) && ReExteraDb.get().messageHasSavedEdits(msgObj)) {
             icons.add(0, Integer.valueOf(R.drawable.menu_premium_clock));
             items.add(0, Localization.MESSAGE_HISTORY);
             options.add(0, Integer.valueOf(ProcessSelectedOption.OPT_MESSAGE_HISTORY));
         }
-        if (msgObj.isOut() && Settings.getSaveReadDate()) {
+        if (msgObj.isOut() && Settings.getSaveReadDate() && !options.contains(ProcessSelectedOption.OPT_READ_AT)) {
             int readDate = ReExteraDb.get().getReadDate(msgObj.getDialogId(), msgObj.getId());
             if (readDate > 0) {
                 String timeStr = new java.text.SimpleDateFormat("HH:mm").format(new java.util.Date(readDate * 1000L));
@@ -34,7 +34,7 @@ public class FillMessageMenu extends XC_MethodHook {
         }
         boolean hideReading = Settings.getHideReadingWithGhost() || SendRequest.getCurrentReadingStatus() == -1;
         boolean alwaysRead = SendRequest.getCurrentReadingStatus() == 1;
-        if (((hideReading && !alwaysRead) || oneTime) && !msgObj.isOut()) {
+        if (((hideReading && !alwaysRead) || oneTime) && !msgObj.isOut() && !options.contains(ProcessSelectedOption.OPT_READ_MESSAGE)) {
             icons.add(0, Integer.valueOf(R.drawable.msg_markread));
             items.add(0, Localization.READ_MESSAGE);
             options.add(0, Integer.valueOf(ProcessSelectedOption.OPT_READ_MESSAGE));

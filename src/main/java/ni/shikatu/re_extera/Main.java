@@ -18,10 +18,7 @@ import ni.shikatu.re_extera.settings.newui.AdditionalFragment;
 import ni.shikatu.re_extera.settings.newui.DeletedAndEditedMessagesFragment;
 import ni.shikatu.re_extera.settings.newui.GhostFragment;
 import ni.shikatu.re_extera.settings.newui.SettingsFragmentNew;
-import ni.shikatu.re_extera.ui.RegexFiltersFragment;
-import ni.shikatu.re_extera.ui.ShadowbanFragment;
 import ni.shikatu.re_extera.utils.ReflectionUtils;
-import ni.shikatu.re_extera.utils.ShadowbanCache;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.R;
 import org.telegram.tgnet.TLObject;
@@ -35,10 +32,11 @@ public final class Main {
     public static HookInit hooks;
     private static final Method initiateFragmentMethod;
     private static volatile Main instance;
-    public static final List<Class<? extends BaseFragment>> fragments = java.util.Arrays.asList(AdditionalFragment.class, SettingsFragmentNew.class, DeletedAndEditedMessagesFragment.class, GhostFragment.class, RegexFiltersFragment.class, ShadowbanFragment.class);
+    public static final List<Class<? extends BaseFragment>> fragments = java.util.Arrays.asList(AdditionalFragment.class, SettingsFragmentNew.class, DeletedAndEditedMessagesFragment.class, GhostFragment.class);
     public static final Set<TLObject> ignoredRequests = Collections.newSetFromMap(new ConcurrentHashMap());
     private static final ConcurrentLinkedQueue<String> logBuffer = new ConcurrentLinkedQueue<>();
     private static final int MAX_LOGS = 500;
+    private static final String UNLOAD_KEY = "re_extera.unload";
 
     static {
         Method m = null;
@@ -72,7 +70,6 @@ public final class Main {
         log("re:extera init", new Object[0]);
         Context context = getApplicationContext();
         ReExteraDb.init(context);
-        ShadowbanCache.init();
         
         int deleteFilledId = context.getResources().getIdentifier("msg_delete_filled", "drawable", context.getPackageName());
         if (deleteFilledId == 0) {
@@ -120,7 +117,13 @@ public final class Main {
             return;
         }
         Main.log("initAndStart", new Object[0]);
+        // Копия из другого ClassLoader не видна через static-поля.
+        Object previous = System.getProperties().get(UNLOAD_KEY);
+        if (previous instanceof Runnable) {
+            ((Runnable) previous).run();
+        }
         getInstance().start();
+        System.getProperties().put(UNLOAD_KEY, (Runnable) () -> getInstance().onUnload());
     }
 
     public static void addIgnoredRequest(TLObject request) {
