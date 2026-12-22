@@ -1,5 +1,5 @@
 from typing import Any, List
-from base_plugin import BasePlugin, MethodHook
+from base_plugin import BasePlugin, MethodHook, MenuItemData, MenuItemType
 from client_utils import get_last_fragment
 import requests
 import json

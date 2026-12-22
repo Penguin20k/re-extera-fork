@@ -36,7 +36,6 @@ import ni.shikatu.re_extera.hooks.messagescontroller.IsUserNoForwards;
 import ni.shikatu.re_extera.hooks.messagescontroller.ProcessUpdates;
 import ni.shikatu.re_extera.hooks.messagesstorage.MarkMessagesAsDeletedInternal;
 import ni.shikatu.re_extera.hooks.messagesstorage.UpdateDialogsWithDeletedMessages;
-import ni.shikatu.re_extera.hooks.navigation.DrawerMenuGhostHook;
 import ni.shikatu.re_extera.hooks.notificationmanager.RemoveDeletedMessagesFromNotification;
 import ni.shikatu.re_extera.hooks.pluginsengine.OpenSettingsHook;
 import ni.shikatu.re_extera.hooks.profileactivity.UpdateProfileData;
@@ -258,7 +257,6 @@ public final class HookInit {
         
         
         tryHook("PythonPluginsEngine.openPluginSettings", PythonPluginsEngine.class, "openPluginSettings", new OpenSettingsHook(), Plugin.class, BaseFragment.class);
-        tryHook("DrawerMenuView.rebuildMenu", DrawerMenuView.class, "rebuildMenu", new DrawerMenuGhostHook(), Integer.TYPE, BaseFragment.class);
     }
 
     /**

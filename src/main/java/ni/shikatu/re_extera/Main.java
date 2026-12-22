@@ -126,6 +126,12 @@ public final class Main {
         System.getProperties().put(UNLOAD_KEY, (Runnable) () -> getInstance().onUnload());
     }
 
+    /** Вызывается кнопкой из loader.plugin. */
+    public static void toggleGhost() {
+        org.telegram.messenger.AndroidUtilities.runOnUIThread(() ->
+                ni.shikatu.re_extera.utils.GhostMenuHelper.toggleGhostMode(LaunchActivity.getSafeLastFragment()));
+    }
+
     public static void addIgnoredRequest(TLObject request) {
         if (request != null) {
             ignoredRequests.add(request);

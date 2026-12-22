@@ -388,9 +388,30 @@ class Plugin(BasePlugin):
             launch_activity = get_last_fragment().getContext()
             self.loader = Loader(self, launch_activity)
             self.loader.load_and_start()
+            self._add_ghost_button()
         except Exception as e:
             BulletinHelper.show_info(f"Error: {e}", get_last_fragment())
             self.log(f"Error: {e}")
+
+    def _add_ghost_button(self):
+        # Официальный API exteraGram не зависит от внутренних классов меню.
+        for menu_type in (MenuItemType.DRAWER_MENU, MenuItemType.CHAT_ACTION_MENU):
+            try:
+                self.add_menu_item(MenuItemData(
+                    menu_type=menu_type,
+                    text="Режим призрака",
+                    icon="ghost",
+                    on_click=self._on_ghost_click,
+                ))
+                self.log(f"Ghost button added: {menu_type}")
+            except Exception as e:
+                self.log(f"Ghost button failed: {e}")
+
+    def _on_ghost_click(self, context):
+        try:
+            self.loader.dex_main_class.getMethod("toggleGhost").invoke(None)
+        except Exception as e:
+            self.log(f"Ghost toggle failed: {e}")
 
     def on_plugin_unload(self) -> None:
         if self.loader is not None:
